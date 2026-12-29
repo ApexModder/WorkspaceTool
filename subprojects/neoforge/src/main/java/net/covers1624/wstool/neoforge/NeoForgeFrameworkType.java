@@ -25,6 +25,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -174,7 +175,13 @@ public interface NeoForgeFrameworkType extends ForgeLikeFramework {
                         ss.compileDependencies().add(new SourceSetDependency(nfClient, true));
                     }
 
-                    for (var id : getModuleIds(ss)) {
+                    var moduleIds = getModuleIds(ss);
+
+                    if(moduleIds.isEmpty()) {
+                        moduleIds = List.of(module.name().toLowerCase(Locale.ROOT));
+                    }
+
+                    for (var id : moduleIds) {
                         modClasses.add(new ModClass(id, new SourceSetDependency(ss, true)));
                     }
                 }
