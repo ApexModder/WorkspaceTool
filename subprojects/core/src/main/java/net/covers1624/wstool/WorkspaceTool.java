@@ -11,6 +11,7 @@ import net.covers1624.wstool.api.JdkProvider;
 import net.covers1624.wstool.api.ModuleProcessor;
 import net.covers1624.wstool.api.config.Config;
 import net.covers1624.wstool.api.config.RunConfigTemplate;
+import net.covers1624.wstool.api.config.SerializedArg;
 import net.covers1624.wstool.api.extension.Extension;
 import net.covers1624.wstool.api.extension.FrameworkType;
 import net.covers1624.wstool.api.extension.WorkspaceType;
@@ -357,7 +358,7 @@ public class WorkspaceTool {
     }
 
     private static void applyRun(Environment env, RunConfigTemplate config, RunConfig run) {
-        run.config().putAll(config.config());
+        run.config().putAll(config.config(env));
 
         var runDir = config.runDir();
         if (runDir != null) {
@@ -369,10 +370,10 @@ public class WorkspaceTool {
             run.mainClass(mainClass);
         }
 
-        run.args().addAll(config.args());
-        run.vmArgs().addAll(config.vmArgs());
-        run.sysProps().putAll(config.sysProps());
-        run.envVars().putAll(config.env());
+        run.args().addAll(config.args(env));
+        run.vmArgs().addAll(config.vmArgs(env));
+        run.sysProps().putAll(config.sysProps(env));
+        run.envVars().putAll(config.env(env));
     }
 
     private static List<Extension> loadExtensions() {
@@ -405,6 +406,7 @@ public class WorkspaceTool {
         Map<String, Class<? extends WorkspaceType>> workspaceTypes = new HashMap<>();
         builder.registerTypeAdapter(FrameworkType.class, new TypeFieldDeserializer<>("framework", frameworkTypes));
         builder.registerTypeAdapter(WorkspaceType.class, new TypeFieldDeserializer<>("workspace", workspaceTypes));
+        builder.registerTypeAdapter(SerializedArg.class, new SerializedArg.Deserializer());
 
         Extension.ConfigTypeRegistry registry = new Extension.ConfigTypeRegistry() {
 

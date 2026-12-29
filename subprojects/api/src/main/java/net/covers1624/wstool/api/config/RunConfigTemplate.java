@@ -1,9 +1,12 @@
 package net.covers1624.wstool.api.config;
 
 import com.google.gson.annotations.SerializedName;
+import net.covers1624.quack.collection.FastStream;
+import net.covers1624.wstool.api.Environment;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -13,23 +16,22 @@ public record RunConfigTemplate(
         @Nullable String name,
         @SerializedName ("template")
         @Nullable String templateName,
-        @Nullable Map<String, String> config,
+        @Nullable Map<String, SerializedArg> config,
         @Nullable List<String> from,
         @SerializedName ("run_dir")
         @Nullable String runDir,
         @SerializedName ("main_class")
         @Nullable String mainClass,
-        @Nullable List<String> args,
+        @Nullable List<SerializedArg> args,
         @SerializedName ("vm_args")
-        @Nullable List<String> vmArgs,
+        @Nullable List<SerializedArg> vmArgs,
         @SerializedName ("sys_props")
-        @Nullable Map<String, String> sysProps,
-        @Nullable Map<String, String> env
+        @Nullable Map<String, SerializedArg> sysProps,
+        @Nullable Map<String, SerializedArg> env
 ) {
 
-    @Override
-    public Map<String, String> config() {
-        return config != null ? config : Map.of();
+    public Map<String, String> config(Environment env) {
+        return evaluate(env, config);
     }
 
     @Override
@@ -37,23 +39,37 @@ public record RunConfigTemplate(
         return from != null ? from : List.of();
     }
 
-    @Override
-    public List<String> args() {
-        return args != null ? args : List.of();
+    public List<String> args(Environment env) {
+        return evaluate(env, args);
     }
 
-    @Override
-    public List<String> vmArgs() {
-        return vmArgs != null ? vmArgs : List.of();
+    public List<String> vmArgs(Environment env) {
+        return evaluate(env, vmArgs);
     }
 
-    @Override
-    public Map<String, String> sysProps() {
-        return sysProps != null ? sysProps : Map.of();
+    public Map<String, String> sysProps(Environment env) {
+        return evaluate(env, sysProps);
     }
 
-    @Override
-    public Map<String, String> env() {
-        return env != null ? env : Map.of();
+    public Map<String, String> env(Environment env) {
+        return evaluate(env, this.env);
+    }
+
+    private static List<String> evaluate(Environment env, @Nullable List<SerializedArg> list) {
+        if(list == null || list.isEmpty()) {
+            return List.of();
+        }
+
+        return FastStream.of(list).map(arg -> arg.evaluate(env)).toList();
+    }
+
+    private static Map<String, String> evaluate(Environment env, @Nullable Map<String, SerializedArg> map) {
+        if(map == null || map.isEmpty()) {
+            return Map.of();
+        }
+
+        var result = new HashMap<String, String>(map.size());
+        map.forEach((key, value) -> result.put(key, value.evaluate(env)));
+        return result;
     }
 }
